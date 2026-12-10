@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=BitChord
+GenericName=Pemutar Musik
+Comment=Pemutar YouTube Music tanpa iklan dengan Mode Poni (Dynamic Island)
+Exec=bitchord %U
+Icon=com.music.bitchord
+Terminal=false
+Categories=AudioVideo;Audio;Music;Player;
+Keywords=music;youtube;lyrics;lirik;musik;
+StartupWMClass=com.music.bitchord
+StartupNotify=true
+SingleMainWindow=true

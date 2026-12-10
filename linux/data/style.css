@@ -1,0 +1,202 @@
+/* BitChord for Linux — colours from the desktop build's DesktopSurfaces. */
+
+@define-color bc_bg #0D0D0F;
+@define-color bc_card rgba(26, 26, 29, 0.98);
+@define-color bc_inset rgba(255, 255, 255, 0.08);
+@define-color bc_edge rgba(255, 255, 255, 0.12);
+@define-color bc_hover rgba(255, 255, 255, 0.10);
+@define-color bc_dim #8E8E93;
+@define-color bc_gold #E9C46A;
+
+.bitchord, .bitchord .main-column {
+  background-color: @bc_bg;
+  color: white;
+  font-family: "SF Pro Display", "Inter", "Noto Sans", "Cantarell", sans-serif;
+}
+
+/* ── Sidebar ─────────────────────────────────────────────────────── */
+.sidebar {
+  background-color: #111114;
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 14px 10px;
+}
+.brand { padding: 6px 10px 14px 10px; }
+.brand-label { font-size: 19px; font-weight: 800; letter-spacing: -0.3px; }
+.sidebar-list { background: transparent; }
+.sidebar-list row {
+  border-radius: 10px;
+  padding: 9px 12px;
+  margin: 1px 0;
+  color: rgba(255, 255, 255, 0.72);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.sidebar-list row:hover { background-color: @bc_hover; color: white; }
+.sidebar-list row:selected { background-color: rgba(255, 255, 255, 0.14); color: white; }
+.sidebar-label { font-weight: 600; font-size: 14px; }
+
+/* ── Header & pages ──────────────────────────────────────────────── */
+.content-header { padding: 14px 26px 6px 18px; }
+entry.search, .search {
+  border-radius: 999px;
+  min-height: 38px;
+  background-color: @bc_inset;
+  border: 1px solid @bc_edge;
+  padding: 0 12px;
+}
+.suggestions row { padding: 8px 12px; border-radius: 8px; }
+.suggestion { font-size: 14px; }
+.page { padding: 12px 30px 40px 30px; }
+.page-title { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; margin-top: 6px; }
+.section-title { font-size: 21px; font-weight: 700; letter-spacing: -0.2px; }
+.page-header { margin-bottom: 8px; }
+.page-big-title { font-size: 34px; font-weight: 800; letter-spacing: -0.6px; }
+.page-subtitle { color: @bc_dim; font-size: 15px; }
+.dim { color: @bc_dim; }
+.accent { color: @bc_gold; }
+
+/* ── Rows & cards ────────────────────────────────────────────────── */
+button.row-button { padding: 0; border-radius: 10px; }
+button.row-button:hover { background-color: @bc_hover; }
+.song-row { padding: 6px 10px; }
+.row-index { color: @bc_dim; font-size: 13px; min-width: 22px; }
+.row-title { font-weight: 600; font-size: 14px; }
+.row-subtitle { color: @bc_dim; font-size: 12.5px; }
+.row-duration { color: @bc_dim; font-size: 12.5px; margin: 0 6px; }
+button.card-button { padding: 6px; border-radius: 14px; transition: background-color 160ms ease; }
+button.card-button:hover { background-color: @bc_hover; }
+.card-title { font-weight: 600; font-size: 14px; }
+.card-subtitle { color: @bc_dim; font-size: 12.5px; }
+.carousel scrollbar { opacity: 0; }
+.carousel:hover scrollbar { opacity: 1; }
+
+.art { background-color: rgba(255, 255, 255, 0.06); }
+.radius-6 { border-radius: 6px; }
+.radius-8 { border-radius: 8px; }
+.radius-10 { border-radius: 10px; }
+.radius-12 { border-radius: 12px; }
+.radius-14 { border-radius: 14px; }
+.radius-round { border-radius: 9999px; }
+
+button.icon-button { min-width: 34px; min-height: 34px; border-radius: 999px; color: rgba(255, 255, 255, 0.85); }
+button.icon-button:hover { background-color: @bc_hover; color: white; }
+button.icon-button.active, togglebutton.icon-button:checked, button.icon-button:checked { color: @bc_gold; background: transparent; }
+button.pill-button { border-radius: 999px; padding: 8px 22px; font-weight: 700; }
+button.chip { border-radius: 999px; padding: 4px 12px; background-color: @bc_inset; font-size: 12.5px; }
+button.chip:hover { background-color: @bc_hover; }
+
+/* ── Dock ────────────────────────────────────────────────────────── */
+.dock {
+  background-color: rgba(18, 18, 21, 0.98);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding: 10px 18px;
+  min-height: 72px;
+}
+button.art-button { padding: 0; border-radius: 8px; }
+.dock-title { font-weight: 700; font-size: 14px; }
+.dock-artist { color: @bc_dim; font-size: 12.5px; }
+.time { color: @bc_dim; font-size: 11.5px; font-feature-settings: "tnum"; min-width: 36px; }
+button.play {
+  min-width: 38px; min-height: 38px; border-radius: 999px;
+  background-color: white; color: black;
+  transition: transform 120ms ease, background-color 200ms ease;
+}
+button.play:hover { background-color: #f2f2f2; }
+button.play-big {
+  min-width: 64px; min-height: 64px; border-radius: 999px;
+  background-color: white; color: black;
+  -gtk-icon-size: 28px;
+}
+button.big-icon { -gtk-icon-size: 24px; min-width: 46px; min-height: 46px; }
+button.loading { opacity: 0.55; }
+
+scale.seek trough, scale.volume trough { min-height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.18); }
+scale.seek highlight, scale.volume highlight { border-radius: 2px; background-color: white; }
+scale.seek slider, scale.volume slider {
+  min-width: 12px; min-height: 12px; margin: -5px; border-radius: 999px;
+  background-color: white; box-shadow: none; border: none;
+  opacity: 0; transition: opacity 150ms ease;
+}
+scale.seek:hover slider, scale.volume:hover slider { opacity: 1; }
+
+.menu-header { color: #8A8F98; font-size: 10px; letter-spacing: 1.5px; font-weight: 700; margin: 4px 6px; }
+.menu-note { color: @bc_gold; font-size: 12px; margin: 2px 6px; }
+.more-menu { padding: 6px; }
+
+/* ── Queue panel ─────────────────────────────────────────────────── */
+.queue-panel { background-color: #111114; border-left: 1px solid rgba(255, 255, 255, 0.05); padding: 14px 10px; }
+.panel-title { font-size: 18px; font-weight: 800; margin-left: 8px; }
+.queue-list { background: transparent; }
+.queue-list row { border-radius: 10px; }
+.queue-list row:hover { background-color: @bc_hover; }
+.queue-row { padding: 6px 8px; }
+.queue-row.current .row-title { color: @bc_gold; }
+
+/* ── Now playing ─────────────────────────────────────────────────── */
+.now-playing { background-color: black; }
+.np-row { padding: 6px 32px 24px 40px; }
+.np-left { margin-right: 8px; }
+.np-art { box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45); }
+.np-title { font-size: 26px; font-weight: 800; letter-spacing: -0.4px; margin-top: 18px; }
+.np-artist { font-size: 17px; color: rgba(255, 255, 255, 0.72); }
+.np-stats { color: rgba(255, 255, 255, 0.45); font-size: 11.5px; font-feature-settings: "tnum"; margin-top: 6px; }
+.now-playing scale.seek trough { background-color: rgba(255, 255, 255, 0.25); }
+
+/* ── Settings ────────────────────────────────────────────────────── */
+.settings-page { background-color: @bc_bg; }
+
+/* ── Dynamic Island ──────────────────────────────────────────────── */
+window.island-window, window.morph-window, window.float-lyrics-window {
+  background: transparent;
+  font-family: "SF Pro Display", "Inter", "Noto Sans", "Cantarell", sans-serif;
+}
+/* The standby pill (cover + line) is drawn by the island itself. */
+.island-expanded { padding: 10px 12px 0 12px; }
+.island-title { color: white; font-size: 13px; font-weight: 700; }
+.island-artist { color: rgba(255, 255, 255, 0.7); font-size: 11px; }
+.island-line { color: rgba(255, 255, 255, 0.9); font-size: 11px; }
+.island-time { color: rgba(255, 255, 255, 0.7); font-size: 10px; font-feature-settings: "tnum"; }
+.island-divider { min-height: 1px; background-color: #1D1F24; }
+.island-strip-icon { color: white; }
+button.island-button {
+  min-width: 32px; min-height: 32px; padding: 0; border-radius: 999px;
+  background: transparent; color: white; border: none; box-shadow: none;
+}
+button.island-button:hover { background-color: rgba(255, 255, 255, 0.12); }
+button.island-play { -gtk-icon-size: 22px; }
+scale.island-volume trough { min-height: 5px; border-radius: 2.5px; background-color: rgba(255, 255, 255, 0.25); }
+scale.island-volume highlight { border-radius: 2.5px; background-color: #E8E8E8; }
+scale.island-volume slider { min-width: 13px; min-height: 13px; margin: -4px; border-radius: 999px; background-color: white; border: none; box-shadow: none; }
+.island-dropdown { background-color: #101216; border: 1px solid #2A2E35; border-radius: 14px; padding: 8px 0; }
+.island-dropdown-header { color: #8A8F98; font-size: 10px; letter-spacing: 1.5px; margin: 6px 14px; font-weight: 700; }
+.island-dropdown-list { background: transparent; }
+.island-dropdown-list row { padding: 0; }
+.island-dropdown-list row:hover { background-color: rgba(255, 255, 255, 0.06); }
+.island-dropdown-row { padding: 10px 14px; }
+.island-dropdown-title { color: white; font-size: 13px; }
+.island-dropdown-subtitle { color: rgba(255, 255, 255, 0.6); font-size: 11px; }
+.island-check { color: @bc_gold; }
+
+/* ── Lirik mengambang ────────────────────────────────────────────── */
+.float-toolbar {
+  background-color: rgba(16, 17, 20, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 999px;
+  padding: 3px 6px;
+  margin: 2px 0;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.float-toolbar.shown { opacity: 1; }
+button.float-button {
+  min-width: 30px; min-height: 28px; padding: 0 7px; border-radius: 999px;
+  background: transparent; color: white; border: none; box-shadow: none;
+  font-weight: 700; font-size: 12.5px;
+}
+button.float-button:hover { background-color: rgba(255, 255, 255, 0.12); }
+.float-grip { color: rgba(255, 255, 255, 0.45); margin: 0 4px 0 2px; }
+.float-label { color: rgba(255, 255, 255, 0.6); font-size: 11px; margin: 0 4px 0 8px; }
+scale.float-scale { margin-right: 4px; }
+scale.float-scale trough { min-height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.22); }
+scale.float-scale highlight { border-radius: 2px; background-color: white; }
+scale.float-scale slider { min-width: 12px; min-height: 12px; margin: -4px; border-radius: 999px; background-color: white; border: none; box-shadow: none; }
+.np-head { padding-right: 24px; }

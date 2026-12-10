@@ -1,0 +1,198 @@
+package com.music.bitchord.desktop
+
+import androidx.compose.runtime.CompositionLocalProvider
+import com.music.bitchord.ui.player.PlayerPlatform
+import com.music.bitchord.data.DebugLog
+import com.music.bitchord.data.TrackLog
+import com.music.bitchord.data.innertube.InnerTubeXResolver
+import com.music.bitchord.data.innertube.StreamResolver
+import com.music.bitchord.data.innertube.potoken.PoTokenGenerator
+import com.music.bitchord.data.lyrics.LyricsTranslation
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.application
+import androidx.compose.ui.window.WindowPosition
+import androidx.compose.ui.window.rememberWindowState
+import bitchord.desktopapp.generated.resources.Res
+import bitchord.desktopapp.generated.resources.logo
+import java.awt.Dimension
+import java.awt.Rectangle
+import java.awt.Toolkit
+import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.painterResource
+
+fun main() {
+    // The player is the phone's, from the shared UI module; this is what it reads underneath.
+    PlayerPlatform.install(DesktopPlayerHost)
+    com.music.bitchord.ui.AppUi.install(DesktopAppUiHost)
+    // The data layer both apps share logs through here, and keeps translated
+    // lyrics beside the rest of the desktop's cache.
+    DebugLog.sink = DebugLog.Sink { level, tag, message, error ->
+        DesktopTrackLog.log("$tag/$level: $message" + (error?.let { " (${it.message})" } ?: ""))
+    }
+    LyricsTranslation.cacheDir = DesktopMediaCache.directory.toFile()
+    // YouTube playback is the phone's StreamResolver over InnerTubeX, with BotGuard PoTokens
+    // minted in JavaFX's WebView where the phone uses Android's.
+    TrackLog.echo = { level, tag, message, error ->
+        DesktopTrackLog.log("$tag/$level: $message" + (error?.let { " (${it.message})" } ?: ""))
+    }
+    StreamResolver.maxKbps = {
+        DesktopStreamClient.ceiling.get() ?: DesktopSourceRegistry.ceiling(null).maxKbps
+    }
+    InnerTubeXResolver.init(
+        filesDir = DesktopMediaCache.directory.toFile(),
+        store = DesktopInnerTubeXStore,
+        poTokenProvider = PoTokenGenerator(
+            createMinter = { DesktopPoTokenWebView.getNewPoTokenGenerator() },
+            available = { DesktopPoTokenWebView.available },
+        ).asTokenProvider(),
+    )
+    // The public "apps open right now" count; see Presence.
+    DesktopPresence.install()
+    desktopMain()
+}
+
+private fun desktopMain() = application {
+    // Closing puts the window away rather than ending the process, while there is a tray icon to
+    // bring it back from — see [DesktopWindowVisibility].
+    val visible by DesktopWindowVisibility.visible.collectAsState()
+    // Hoisted so the player can fill the screen and the caption buttons can maximize — see
+    // [DesktopWindowMode].
+    val placement by DesktopWindowMode.placement.collectAsState()
+    val state = rememberWindowState(width = 1_220.dp, height = 780.dp)
+    LaunchedEffect(placement) { state.placement = placement }
+    // ...and back, for the times the window is moved between placements by something that is not
+    // us; see [DesktopWindowMode.adopt].
+    LaunchedEffect(state) {
+        snapshotFlow { state.placement }.collect(DesktopWindowMode::adopt)
+    }
+    // The window <-> island morph runs in a scope that outlives the main window being hidden.
+    val morphScope = rememberCoroutineScope()
+    LaunchedEffect(state) { DesktopWindowMorph.attach(state, morphScope) }
+    // Volume, lyrics and playback for the island are driven from the application level,
+    // so they keep working while the main window is hidden in the tray.
+    DesktopAppLevelEffects()
+    // The island window state lives here, so its position can follow the selected monitor.
+    val islandAnchor = DesktopIslandMonitor.islandTopCenter(ISLAND_WINDOW_SIZE)
+    val islandWindowState = rememberWindowState(
+        position = WindowPosition.Absolute(islandAnchor.x, islandAnchor.y),
+        size = ISLAND_WINDOW_SIZE,
+    )
+    val islandMonitorIndex by DesktopIslandMonitor.selected.collectAsState()
+    LaunchedEffect(islandMonitorIndex) {
+        val anchor = DesktopIslandMonitor.islandTopCenter(ISLAND_WINDOW_SIZE)
+        islandWindowState.position = WindowPosition.Absolute(anchor.x, anchor.y)
+    }
+    Window(
+        onCloseRequest = { if (DesktopWindowVisibility.onCloseRequest()) exitApplication() },
+        visible = visible,
+        title = "BitChord-Dynamic-Island",
+        icon = painterResource(Res.drawable.logo),
+        state = state,
+        // No system title bar on Windows, where the application draws its own instead — see
+        // [DesktopWindowChrome].
+        undecorated = DesktopPlatform.drawsOwnWindowFrame,
+        // For Mica and Acrylic behind the sidebar and top bar: only a transparent window lets
+        // DWM's material show through the chrome. Fixed at creation, so it is on wherever the
+        // material is possible and the chosen one can be switched live — see [DesktopWindowBackdrop].
+        transparent = DesktopWindowBackdrop.available,
+        resizable = true,
+    ) {
+        val composeWindow = window
+        val openingSize = remember { state.size }
+        LaunchedEffect(composeWindow) {
+            // AWT's default is white, and it is what shows for the frame or two a moved or resized
+            // window takes to repaint: a white band along its edges.
+            // Not over a transparent window, whose clear background is what the material shows
+            // through; DWM moves that window, so there is no band to hide.
+            if (!DesktopWindowBackdrop.available) {
+                composeWindow.background = java.awt.Color.BLACK
+                composeWindow.contentPane.background = java.awt.Color.BLACK
+            }
+            // AWT measures this in device pixels while Compose's window state is in dp. Keeping
+            // the scale in the conversion makes the usable minimum consistent on every display.
+            val transform = composeWindow.graphicsConfiguration.defaultTransform
+            composeWindow.minimumSize = Dimension(
+                (MIN_WINDOW_WIDTH_DP * transform.scaleX).roundToInt(),
+                (MIN_WINDOW_HEIGHT_DP * transform.scaleY).roundToInt(),
+            )
+            // Setting AWT's minimum during the first composition can resize the native peer to
+            // that minimum without updating Compose's state. Compose would then keep laying out a
+            // 1220dp surface inside a 900dp window, cropping the right edge and putting its resize
+            // boundary off-screen until a maximize/restore cycle synchronised the two. Re-assert
+            // the requested opening size on the native peer so both layers start in agreement.
+            composeWindow.size = Dimension(
+                (openingSize.width.value * transform.scaleX).roundToInt(),
+                (openingSize.height.value * transform.scaleY).roundToInt(),
+            )
+            if (DesktopPlatform.isWindows && DesktopWindowsFrame.install(composeWindow.title)) {
+                DesktopWindowBackdrop.apply()
+            }
+        }
+        val actions = remember {
+            DesktopWindowActions(
+                minimize = {
+                    if (!DesktopWindowsFrame.minimize()) state.isMinimized = true
+                },
+                toggleMaximize = {
+                    if (!DesktopWindowsFrame.toggleMaximize()) {
+                        // An undecorated AWT window otherwise maximizes to the monitor bounds on
+                        // Windows when the native frame bridge is unavailable. Give AWT the
+                        // monitor's usable work area before Compose switches the placement.
+                        if (DesktopPlatform.isWindows && !DesktopWindowMode.maximized.value) {
+                            val screen = composeWindow.graphicsConfiguration.bounds
+                            val insets = Toolkit.getDefaultToolkit().getScreenInsets(
+                                composeWindow.graphicsConfiguration,
+                            )
+                            composeWindow.maximizedBounds = Rectangle(
+                                screen.x + insets.left,
+                                screen.y + insets.top,
+                                screen.width - insets.left - insets.right,
+                                screen.height - insets.top - insets.bottom,
+                            )
+                        }
+                        DesktopWindowMode.toggleMaximized()
+                    }
+                },
+                // The same door the system's close button went through, so the tray keeps the
+                // process alive exactly as it did before.
+                close = { if (DesktopWindowVisibility.onCloseRequest()) exitApplication() },
+            )
+        }
+        CompositionLocalProvider(
+            LocalDesktopWindowActions provides actions,
+            LocalDesktopWindowScope provides this,
+        ) {
+            BitChordDesktopApp()
+        }
+    }
+  // The island Window lives at application level so its inputs keep
+  // flowing even when the main window is hidden in the tray. It stays hidden
+  // while a morph snapshot is flying to or from it: the snapshot ends in a
+  // crossfade to the real pill.
+  val islandEnabled by DesktopIslandFeed.enabled.collectAsState()
+  val morphSuppressesIsland by DesktopWindowMorph.suppressIsland.collectAsState()
+  if (islandEnabled && !visible && !morphSuppressesIsland) {
+    val islandPlayback by DesktopIslandFeed.playback.collectAsState()
+    val islandLyricLines by DesktopIslandFeed.lyricLines.collectAsState()
+    DesktopIsland(
+      playback = islandPlayback,
+      lyricLines = islandLyricLines.orEmpty(),
+      onTogglePlayPause = DesktopIslandFeed.onTogglePlayPause,
+      onNext = DesktopIslandFeed.onNext,
+      onPrevious = DesktopIslandFeed.onPrevious,
+      windowState = islandWindowState,
+    )
+  }
+  // The snapshot overlay window that carries the morph photograph.
+  DesktopWindowMorph.MorphOverlayWindow()
+}
+
+private const val MIN_WINDOW_WIDTH_DP = 900.0
+private const val MIN_WINDOW_HEIGHT_DP = 600.0
